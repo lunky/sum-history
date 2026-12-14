@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SumHistory.Client/SumHistory.Client.csproj" />
+    <Project Path="src/SumHistory.Contracts/SumHistory.Contracts.csproj" />
+    <Project Path="src/SumHistory/SumHistory.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SumHistory.Tests/SumHistory.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,64 @@
+@page "/admin/sums"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject IAdminApi Admin
+@inject ISumsApi Sums
+@inject ApiErrors Errors
+@inject IJSRuntime JS
+
+<PageTitle>All results</PageTitle>
+
+<h1>All results</h1>
+
+<ErrorMessage Message="@error" />
+
+@if (results is null)
+{
+    <p>Loading…</p>
+}
+else if (results.Count == 0)
+{
+    <p>Nobody has saved a result yet.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr><th>When</th><th>User</th><th>File</th><th>Column</th><th class="text-end">Total</th><th class="text-end">Cells</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var result in results)
+            {
+                <tr @key="result.Id">
+                    <td>@result.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                    <td class="text-break">@result.UserEmail</td>
+                    <td class="text-break">@result.FileName</td>
+                    <td>@result.Column</td>
+                    <td class="text-end">@result.Total</td>
+                    <td class="text-end">@result.CellCount</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-danger" aria-label="Delete @result.FileName"
+                                @onclick="() => DeleteAsync(result)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<AdminSumResponse>? results;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        error = await Errors.TryAsync(async () => results = await Admin.ListSumsAsync());
+        results ??= [];
+    }
+
+    private async Task DeleteAsync(AdminSumResponse result)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Delete {result.UserEmail}'s result for {result.FileName}?")) return;
+        error = await Errors.TryAsync(() => Sums.DeleteAsync(result.Id));
+        if (error is null) results!.Remove(result);
+    }
+}

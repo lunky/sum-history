@@ -1,0 +1,121 @@
+@page "/"
+@attribute [Authorize]
+@inject ISumsApi Sums
+@inject ApiErrors Errors
+@inject IJSRuntime JS
+
+<PageTitle>Sum a column</PageTitle>
+
+<h1>Sum a column</h1>
+
+<ErrorMessage Message="@error" />
+
+<form @onsubmit="UploadAsync" class="row g-3 align-items-end mb-4">
+    <div class="col-md-6">
+        <label for="file" class="form-label">Excel file (.xlsx, up to 10 MB)</label>
+        @* A new key gives an empty file picker after each upload. *@
+        <InputFile @key="uploads" id="file" class="form-control" accept=".xlsx" OnChange="e => file = e.File" />
+    </div>
+    <div class="col-md-2">
+        <label for="column" class="form-label">Column</label>
+        <input id="column" class="form-control" @bind="column" maxlength="3" />
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-primary" disabled="@busy">@(busy ? "Working…" : "Sum")</button>
+    </div>
+</form>
+
+@if (latest is not null)
+{
+    <div class="alert alert-success" role="status">
+        Column @latest.Column of @latest.FileName adds up to <strong>@latest.Total</strong>
+        (@latest.CellCount numeric cells).
+    </div>
+}
+
+<h2>My history</h2>
+
+@if (history is null)
+{
+    <p>Loading…</p>
+}
+else if (history.Count == 0)
+{
+    <p>Nothing yet. Your results will appear here.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr><th>When</th><th>File</th><th>Column</th><th class="text-end">Total</th><th class="text-end">Cells</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var result in history)
+            {
+                <tr @key="result.Id">
+                    <td>@result.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                    <td class="text-break">@result.FileName</td>
+                    <td>@result.Column</td>
+                    <td class="text-end">@result.Total</td>
+                    <td class="text-end">@result.CellCount</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-danger" aria-label="Delete @result.FileName"
+                                @onclick="() => DeleteAsync(result)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<SumResponse>? history;
+    private SumResponse? latest;
+    private IBrowserFile? file;
+    private string column = "A";
+    private string? error;
+    private bool busy;
+    private int uploads;
+
+    protected override async Task OnInitializedAsync()
+    {
+        error = await Errors.TryAsync(async () => history = await Sums.ListMineAsync());
+        history ??= [];
+    }
+
+    private async Task UploadAsync()
+    {
+        latest = null;
+        // The server checks these too. Checking here saves uploading a file that will be refused.
+        error = file switch
+        {
+            null => "Choose a file first.",
+            _ when !file.Name.EndsWith(UploadLimits.Extension, StringComparison.OrdinalIgnoreCase) => UploadLimits.WrongType,
+            { Size: > UploadLimits.MaxFileBytes } => UploadLimits.TooLarge,
+            _ => null,
+        };
+        if (error is not null) return;
+
+        busy = true;
+        error = await Errors.TryAsync(async () =>
+        {
+            await using var stream = file!.OpenReadStream(UploadLimits.MaxFileBytes);
+            latest = await Sums.CreateAsync(new Refit.StreamPart(stream, file.Name, file.ContentType), column);
+        });
+        busy = false;
+        if (latest is null) return;
+
+        history!.Insert(0, latest);
+        file = null;
+        uploads++;
+    }
+
+    private async Task DeleteAsync(SumResponse result)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Delete the result for {result.FileName}?")) return;
+        error = await Errors.TryAsync(() => Sums.DeleteAsync(result.Id));
+        if (error is not null) return;
+        history!.Remove(result);
+        if (latest == result) latest = null;
+    }
+}

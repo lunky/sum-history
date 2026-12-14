@@ -1,0 +1,112 @@
+@page "/admin/users"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject IAdminApi Admin
+@inject ApiErrors Errors
+
+<PageTitle>Users</PageTitle>
+
+<h1>Users</h1>
+
+<ErrorMessage Message="@error" />
+@if (done is not null)
+{
+    <div class="alert alert-success" role="status">@done</div>
+}
+
+<table class="table align-middle">
+    <thead>
+        <tr><th>Email</th><th>Role</th><th>New password</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var user in users)
+        {
+            <tr @key="user.Id">
+                <td class="text-break">@user.Email</td>
+                <td>
+                    @user.Role
+                    <button class="btn btn-sm btn-outline-secondary ms-2" @onclick="() => ChangeRoleAsync(user)">
+                        Make @OtherRole(user)
+                    </button>
+                </td>
+                <td>
+                    <form class="input-group input-group-sm" @onsubmit="() => SetPasswordAsync(user)">
+                        <input type="password" class="form-control" autocomplete="new-password" aria-label="New password for @user.Email"
+                               value="@passwords.GetValueOrDefault(user.Id)"
+                               @onchange="e => passwords[user.Id] = (string?)e.Value ?? string.Empty" />
+                        <button type="submit" class="btn btn-outline-secondary">Set</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h2>Add a user</h2>
+
+<form @onsubmit="CreateAsync" class="row g-3 align-items-end">
+    <div class="col-md-4">
+        <label for="email" class="form-label">Email</label>
+        <input id="email" type="email" class="form-control" autocomplete="off" @bind="email" />
+    </div>
+    <div class="col-md-3">
+        <label for="password" class="form-label">Password (8 characters or more)</label>
+        <input id="password" type="password" class="form-control" autocomplete="new-password" @bind="password" />
+    </div>
+    <div class="col-md-2">
+        <label for="role" class="form-label">Role</label>
+        <select id="role" class="form-select" @bind="role">
+            <option>@RoleNames.User</option>
+            <option>@RoleNames.Admin</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-primary">Add</button>
+    </div>
+</form>
+
+@code {
+    private readonly Dictionary<string, string> passwords = [];
+    private List<UserResponse> users = [];
+    private string email = "";
+    private string password = "";
+    private string role = RoleNames.User;
+    private string? error;
+    private string? done;
+
+    protected override async Task OnInitializedAsync() =>
+        error = await Errors.TryAsync(async () => users = await Admin.ListUsersAsync());
+
+    private static string OtherRole(UserResponse user) =>
+        user.Role == RoleNames.Admin ? RoleNames.User : RoleNames.Admin;
+
+    private async Task RunAsync(Func<Task> call, string success)
+    {
+        done = null;
+        error = await Errors.TryAsync(async () =>
+        {
+            await call();
+            done = success;
+            users = await Admin.ListUsersAsync();
+        });
+    }
+
+    private Task ChangeRoleAsync(UserResponse user) => RunAsync(
+        () => Admin.ChangeRoleAsync(user.Id, new ChangeRoleRequest(OtherRole(user))),
+        $"{user.Email} now has the role {OtherRole(user)}.");
+
+    private Task SetPasswordAsync(UserResponse user) => RunAsync(
+        async () =>
+        {
+            await Admin.SetPasswordAsync(user.Id, new SetPasswordRequest(passwords.GetValueOrDefault(user.Id, "")));
+            passwords.Remove(user.Id);
+        },
+        $"{user.Email} has a new password.");
+
+    private Task CreateAsync() => RunAsync(
+        async () =>
+        {
+            await Admin.CreateUserAsync(new CreateUserRequest(email, password, role));
+            (email, password, role) = ("", "", RoleNames.User);
+        },
+        $"{email} can now sign in.");
+}

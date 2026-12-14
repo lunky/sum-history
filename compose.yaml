@@ -1,0 +1,20 @@
+# Local database only. The password is a throwaway, also in appsettings.Development.json.
+name: sum-history
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: sumhistory
+      POSTGRES_USER: sumhistory
+      POSTGRES_PASSWORD: throwaway
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sumhistory"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  db:
