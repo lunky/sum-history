@@ -56,6 +56,9 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddSignInManager()
     .AddDefaultTokenProviders();
 
+// Marked Secure whenever the request is HTTPS, like the sign-in cookie. The framework's default is never.
+builder.Services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
+
 builder.Services.AddFastEndpoints();
 
 var app = builder.Build();

@@ -56,6 +56,38 @@ DNS zone, and alerts. Copy `terraform.tfvars.example` to `terraform.tfvars`, fil
   `ECR_REPOSITORY_URL`, `TF_STATE_BUCKET` and `DOMAIN_NAME`.
 - Turn on Dependabot alerts and security updates for the repo.
 
+## Deploying
+
+Merging to `main` is the only step. `deploy.yml` runs the tests, pushes an image tagged with the commit, applies
+`infra/app` and checks that the new version is the one running. Pull requests run the tests and post the Terraform
+plan as a comment. Every merge deploys, including documentation changes.
+
+The first deploy creates everything, including the database, and takes much longer than later ones.
+
+## Cost, pausing and teardown
+
+Roughly $56 USD a month while running. Paused, about 50 to 60 cents, mostly the DNS zone.
+
+**Pausing deletes every user, result and database backup.** In `infra/app`, with `AWS_PROFILE=sum-history-dev` and a
+`terraform.tfvars` made from the example:
+
+```bash
+terraform init -backend-config="bucket=<state bucket>"
+terraform destroy -var image_tag=none
+gh workflow disable deploy.yml      # or the next merge brings the site back
+```
+
+To bring it back, run `gh workflow enable deploy.yml`, then `gh workflow run deploy.yml`. The first admin is recreated
+from the SSM parameters.
+
+To remove everything:
+
+1. Destroy `infra/app` as above. This is where the money goes.
+2. Empty the ECR repository and the state bucket, including old object versions, then run `terraform destroy` in
+   `infra/bootstrap`. This also removes the NS record from the parent domain.
+3. Delete the two SSM parameters.
+4. Optionally, close the AWS account.
+
 ## Not done / would do next
 
 - Migrations run when the app starts. Safe only while a single task runs.
@@ -66,16 +98,23 @@ DNS zone, and alerts. Copy `terraform.tfvars.example` to `terraform.tfvars`, fil
 - Lists return everything, without paging.
 - Anyone who knows an email address can lock that account for 5 minutes by failing to sign in.
 - Users can't be deleted, only given a new password or role.
+- Pausing the site deletes its data, because the database has no deletion protection or final snapshot.
+- One task and a single-AZ database, so losing either means downtime.
+- The app runs in public subnets with a public IP, to avoid paying for NAT. Only the load balancer can reach it.
+- Traffic between the load balancer and the app is plain HTTP, inside the VPC.
+- Image tags can be overwritten, and the pipeline's roles are broader than they should be (see `infra/bootstrap`).
 - Not built: public sign-up, email, external login, two-factor, passkeys, Aspire, Multi-AZ or read replicas, more than
   one environment or task, preview environments, NAT or private subnets for the app, WAF, fuller monitoring, tighter IAM.
 
 ## Exceptions
 
-Requirements from [REQUIREMENTS.md](REQUIREMENTS.md) that aren't met yet. Infrastructure is added in later slices.
+Requirements from [REQUIREMENTS.md](REQUIREMENTS.md) that aren't met yet.
 
 | ID | Why it isn't met | Risk accepted by | Revisit when |
 |---|---|---|---|
 | F1 | Migrations run at app startup, because only one task runs | Owner, in BRIEF.md | Slice 5 |
+| F3 | Backups are automatic, but a restore hasn't been tested | | Slice 5 |
+| F6 | Destroying the database needs no extra step: pausing the site relies on it | Owner, in BRIEF.md | Before real users |
 | H1 | Browser checks were scripted but aren't in the repo or pipeline | | The UI starts changing often |
 | H3 | No accessibility checks have been run | | Before real users |
 | J5 | No retention rule: results stay until someone deletes them | | Before real users |

@@ -38,6 +38,14 @@ public class ApiTests(AppFixture fixture) : IClassFixture<AppFixture>
         Assert.Equal(HttpStatusCode.OK, (await session.Http.GetAsync("/health")).StatusCode);
     }
 
+    [Fact]
+    public async Task Cookies_are_secure_over_https()
+    {
+        using var client = fixture.App.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+        var response = await client.GetAsync("/Account/Login");
+        Assert.All(response.Headers.GetValues("Set-Cookie"), cookie => Assert.Contains("; secure", cookie));
+    }
+
     public static TheoryData<string, string> Endpoints => new()
     {
         { "POST", "/api/sums" },
