@@ -23,7 +23,7 @@ else
 {
     <table class="table">
         <thead>
-            <tr><th>When</th><th>User</th><th>File</th><th>Column</th><th class="text-end">Total</th><th class="text-end">Cells</th><th></th></tr>
+            <tr><th>When</th><th>User</th><th>File</th><th>Column</th><th class="text-end">Total</th><th class="text-end">Cells</th><th>Note</th><th></th></tr>
         </thead>
         <tbody>
             @foreach (var result in results)
@@ -35,6 +35,7 @@ else
                     <td>@result.Column</td>
                     <td class="text-end">@result.Total</td>
                     <td class="text-end">@result.CellCount</td>
+                    <td class="text-break">@result.Note</td>
                     <td class="text-end">
                         <button class="btn btn-sm btn-outline-danger" aria-label="Delete @result.FileName"
                                 @onclick="() => DeleteAsync(result)">Delete</button>

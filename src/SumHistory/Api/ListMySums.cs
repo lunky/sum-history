@@ -16,7 +16,7 @@ public sealed class ListMySums(ApplicationDbContext db) : EndpointWithoutRequest
         var results = await db.SumResults
             .Where(r => r.UserId == userId)
             .OrderByDescending(r => r.CreatedAt)
-            .Select(r => new SumResponse(r.Id, r.FileName, r.Column, r.Total, r.CellCount, r.CreatedAt))
+            .Select(r => new SumResponse(r.Id, r.FileName, r.Column, r.Total, r.CellCount, r.Note, r.CreatedAt))
             .ToListAsync(ct);
         await Send.OkAsync(results, ct);
     }

@@ -20,6 +20,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         {
             entity.Property(r => r.FileName).HasMaxLength(UploadLimits.MaxFileNameLength);
             entity.Property(r => r.Column).HasMaxLength(3);
+            entity.Property(r => r.Note).HasMaxLength(UploadLimits.MaxNoteLength);
             entity.HasOne(r => r.User).WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
             entity.HasIndex(r => new { r.UserId, r.CreatedAt });
         });

@@ -78,7 +78,8 @@ gh workflow disable deploy.yml      # or the next merge brings the site back
 ```
 
 To bring it back, run `gh workflow enable deploy.yml`, then `gh workflow run deploy.yml`. The first admin is recreated
-from the SSM parameters.
+from the SSM parameters. Expect two emails, "ALARM" and then "OK": the alarm goes off until the new load balancer has
+reported its first healthy minutes.
 
 To remove everything:
 

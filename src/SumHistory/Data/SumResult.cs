@@ -10,5 +10,6 @@ public sealed class SumResult
     public required string Column { get; init; }
     public required double Total { get; init; }
     public required int CellCount { get; init; }
+    public string? Note { get; init; }
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
 }

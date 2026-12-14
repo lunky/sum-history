@@ -11,7 +11,7 @@
 <ErrorMessage Message="@error" />
 
 <form @onsubmit="UploadAsync" class="row g-3 align-items-end mb-4">
-    <div class="col-md-6">
+    <div class="col-md-5">
         <label for="file" class="form-label">Excel file (.xlsx, up to 10 MB)</label>
         @* A new key gives an empty file picker after each upload. *@
         <InputFile @key="uploads" id="file" class="form-control" accept=".xlsx" OnChange="e => file = e.File" />
@@ -19,6 +19,10 @@
     <div class="col-md-2">
         <label for="column" class="form-label">Column</label>
         <input id="column" class="form-control" @bind="column" maxlength="3" />
+    </div>
+    <div class="col-md-3">
+        <label for="note" class="form-label">Note (optional)</label>
+        <input id="note" class="form-control" @bind="note" maxlength="@UploadLimits.MaxNoteLength" />
     </div>
     <div class="col-md-2">
         <button type="submit" class="btn btn-primary" disabled="@busy">@(busy ? "Working…" : "Sum")</button>
@@ -47,7 +51,7 @@ else
 {
     <table class="table">
         <thead>
-            <tr><th>When</th><th>File</th><th>Column</th><th class="text-end">Total</th><th class="text-end">Cells</th><th></th></tr>
+            <tr><th>When</th><th>File</th><th>Column</th><th class="text-end">Total</th><th class="text-end">Cells</th><th>Note</th><th></th></tr>
         </thead>
         <tbody>
             @foreach (var result in history)
@@ -58,6 +62,7 @@ else
                     <td>@result.Column</td>
                     <td class="text-end">@result.Total</td>
                     <td class="text-end">@result.CellCount</td>
+                    <td class="text-break">@result.Note</td>
                     <td class="text-end">
                         <button class="btn btn-sm btn-outline-danger" aria-label="Delete @result.FileName"
                                 @onclick="() => DeleteAsync(result)">Delete</button>
@@ -73,6 +78,7 @@ else
     private SumResponse? latest;
     private IBrowserFile? file;
     private string column = "A";
+    private string note = "";
     private string? error;
     private bool busy;
     private int uploads;
@@ -100,13 +106,14 @@ else
         error = await Errors.TryAsync(async () =>
         {
             await using var stream = file!.OpenReadStream(UploadLimits.MaxFileBytes);
-            latest = await Sums.CreateAsync(new Refit.StreamPart(stream, file.Name, file.ContentType), column);
+            latest = await Sums.CreateAsync(new Refit.StreamPart(stream, file.Name, file.ContentType), column, note);
         });
         busy = false;
         if (latest is null) return;
 
         history!.Insert(0, latest);
         file = null;
+        note = "";
         uploads++;
     }
 
