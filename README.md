@@ -42,6 +42,20 @@ The app won't start if one it needs is missing.
 | `Database:SslMode` | Defaults to `Require` |
 | `Admin:Email`, `Admin:Password` | Needed only while there is no admin. Creates the first one |
 
+## AWS setup (once, by hand)
+
+`infra/bootstrap` creates what the pipeline itself needs: the state bucket, image registry, GitHub sign-in and roles,
+DNS zone, and alerts. Copy `terraform.tfvars.example` to `terraform.tfvars`, fill it in, then run `terraform init` and
+`terraform apply` there.
+
+- **Back up `infra/bootstrap/terraform.tfstate`.** It is the only copy, and git ignores it.
+- Click the link in the email AWS sends, or no alarm is delivered.
+- Create the first admin's sign-in as two `SecureString` SSM parameters: `/sum-history/dev/admin/email` and
+  `/sum-history/dev/admin/password`.
+- Set the GitHub repository variables `AWS_ACCOUNT_ID`, `AWS_REGION`, `AWS_PLAN_ROLE_ARN`, `AWS_APPLY_ROLE_ARN`,
+  `ECR_REPOSITORY_URL`, `TF_STATE_BUCKET` and `DOMAIN_NAME`.
+- Turn on Dependabot alerts and security updates for the repo.
+
 ## Not done / would do next
 
 - Migrations run when the app starts. Safe only while a single task runs.

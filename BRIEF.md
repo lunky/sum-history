@@ -319,11 +319,11 @@ Time counts from creating the empty GitHub repo. The new AWS account is created 
 |---|---|---|
 | AWS account and sign-in set up | about 31m (included in the total) | 3m (before the clock started) |
 | App working locally, with tests | 0h 46m | 1h 10m (15:00 UTC) |
-| State bucket, ECR and pipeline roles in place | 1h 45m | |
+| State bucket, ECR and pipeline roles in place | 1h 45m | 2h 35m (16:26 UTC) |
 | App live over HTTPS | 2h 30m (by hand) | (by pipeline) |
 | First pipeline deploy finished | 2h 48m | |
 | Change with a migration live | not applicable | |
-| **Claude working / waiting on owner** | about 35m / 2h 05m | slice 1: about 11m / 59m |
+| **Claude working / waiting on owner** | about 35m / 2h 05m | slice 1: about 11m / 59m; slice 2: roughly 15m / 1h 10m |
 
 For a fair comparison, take about 31 minutes off experiment 1's times from the second milestone on, or add experiment 2's account setup time to its total.
 
@@ -334,3 +334,6 @@ Also note every failed pipeline run and its cause. Those are the real cost of cr
 Clock started 2026-12-14 13:50:45 UTC.
 
 - **Slice 1:** session started about 14:02, plan ready about 14:05, approved by 14:52, app verified 15:00.
+- **Slice 2:** plan ready about 15:10, approved by 15:41, applied 16:24, checked 16:26. About 40 minutes went on signing in
+  to the parent domain's account: the `default` profile's browser sign-in kept choosing the root user. Solved by giving the
+  owner's Identity Center user access to the management account and using a `parent-dns` profile for it.
