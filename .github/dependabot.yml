@@ -1,0 +1,39 @@
+# Dependabot reads this from main only. Routine updates are monthly and grouped, to keep the noise down;
+# other major versions get their own pull request. Security fixes are a repo setting and don't wait for
+# this schedule. The cooldown avoids taking a release on the day it comes out.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      # Majors too: these never ship, so passing tests are enough to trust an update.
+      test-tools:
+        patterns: ["xunit*", "Microsoft.NET.Test.Sdk", "Microsoft.AspNetCore.Mvc.Testing", "Testcontainers*"]
+      nuget:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        update-types: [minor, patch]
+
+  - package-ecosystem: terraform
+    directories:
+      - /infra/app
+      - /infra/bootstrap
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      terraform:
+        update-types: [minor, patch]
