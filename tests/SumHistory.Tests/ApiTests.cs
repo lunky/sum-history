@@ -88,14 +88,31 @@ public class ApiTests(AppFixture fixture) : IClassFixture<AppFixture>
         var (session, _) = await fixture.NewUserAsync(RoleNames.User);
         using var __ = session;
 
-        var first = await session.Sums.CreateAsync(Xlsx("first.xlsx"), " a ");
-        var second = await session.Sums.CreateAsync(Xlsx("second.xlsx"), "B");
+        var first = await session.Sums.CreateAsync(Xlsx("first.xlsx"), " a ", "");
+        var second = await session.Sums.CreateAsync(Xlsx("second.xlsx"), "B", "");
 
         Assert.Equal(("first.xlsx", "A", 5.5, 2), (first.FileName, first.Column, first.Total, first.CellCount));
         Assert.Equal([second.Id, first.Id], (await session.Sums.ListMineAsync()).Select(r => r.Id));
 
         await session.Sums.DeleteAsync(first.Id);
         Assert.Equal([second.Id], (await session.Sums.ListMineAsync()).Select(r => r.Id));
+    }
+
+    [Fact]
+    public async Task Note_is_optional_trimmed_and_listed()
+    {
+        var (session, _) = await fixture.NewUserAsync(RoleNames.User);
+        using var __ = session;
+        using var admin = await fixture.SignInAsAdminAsync();
+
+        var without = await session.Sums.CreateAsync(Xlsx(), "A", "  ");
+        var with = await session.Sums.CreateAsync(Xlsx(), "A", " March invoices ");
+
+        Assert.Equal(["March invoices", null], (await session.Sums.ListMineAsync()).Select(r => r.Note));
+        Assert.Null(without.Note);
+        Assert.Equal("March invoices", (await admin.Admin.ListSumsAsync()).Single(r => r.Id == with.Id).Note);
+        Assert.Equal("The note is too long. The limit is 200 characters.", await FailsAsync(HttpStatusCode.BadRequest,
+            () => session.Sums.CreateAsync(Xlsx(), "A", new string('x', UploadLimits.MaxNoteLength + 1))));
     }
 
     [Fact]
@@ -106,7 +123,7 @@ public class ApiTests(AppFixture fixture) : IClassFixture<AppFixture>
         using var admin = await fixture.SignInAsAdminAsync();
         using var _1 = alice;
         using var _2 = bob;
-        var result = await alice.Sums.CreateAsync(Xlsx(), "A");
+        var result = await alice.Sums.CreateAsync(Xlsx(), "A", "");
 
         Assert.Empty(await bob.Sums.ListMineAsync());
         await FailsAsync(HttpStatusCode.NotFound, () => bob.Sums.DeleteAsync(result.Id));
@@ -123,15 +140,15 @@ public class ApiTests(AppFixture fixture) : IClassFixture<AppFixture>
         using var session = await fixture.SignInAsAdminAsync();
 
         Assert.Equal(UploadLimits.WrongType,
-            await FailsAsync(HttpStatusCode.BadRequest, () => session.Sums.CreateAsync(Bytes(10, "a.csv"), "A")));
+            await FailsAsync(HttpStatusCode.BadRequest, () => session.Sums.CreateAsync(Bytes(10, "a.csv"), "A", "")));
         Assert.Equal("That file could not be read as an .xlsx workbook.",
-            await FailsAsync(HttpStatusCode.BadRequest, () => session.Sums.CreateAsync(Bytes(10, "a.xlsx"), "A")));
+            await FailsAsync(HttpStatusCode.BadRequest, () => session.Sums.CreateAsync(Bytes(10, "a.xlsx"), "A", "")));
         Assert.Equal("Column must be a letter from A to XFD.",
-            await FailsAsync(HttpStatusCode.BadRequest, () => session.Sums.CreateAsync(Xlsx(), "A1")));
+            await FailsAsync(HttpStatusCode.BadRequest, () => session.Sums.CreateAsync(Xlsx(), "A1", "")));
         Assert.Equal("Enter a column letter.",
-            await FailsAsync(HttpStatusCode.BadRequest, () => session.Sums.CreateAsync(Xlsx(), "")));
+            await FailsAsync(HttpStatusCode.BadRequest, () => session.Sums.CreateAsync(Xlsx(), "", "")));
         Assert.Equal("Choose a non-empty .xlsx file.",
-            await FailsAsync(HttpStatusCode.BadRequest, () => session.Sums.CreateAsync(Bytes(0, "a.xlsx"), "A")));
+            await FailsAsync(HttpStatusCode.BadRequest, () => session.Sums.CreateAsync(Bytes(0, "a.xlsx"), "A", "")));
     }
 
     [Fact]
@@ -140,17 +157,17 @@ public class ApiTests(AppFixture fixture) : IClassFixture<AppFixture>
         // Larger files are handled before the endpoint and need a real web server, so they are tested in a browser.
         using var session = await fixture.SignInAsAdminAsync();
         Assert.Equal(UploadLimits.TooLarge, await FailsAsync(HttpStatusCode.RequestEntityTooLarge,
-            () => session.Sums.CreateAsync(Bytes(UploadLimits.MaxFileBytes + 1, "a.xlsx"), "A")));
+            () => session.Sums.CreateAsync(Bytes(UploadLimits.MaxFileBytes + 1, "a.xlsx"), "A", "")));
     }
 
     [Fact]
     public async Task Changes_without_an_antiforgery_token_are_rejected()
     {
         using var session = await fixture.SignInAsAdminAsync();
-        var result = await session.Sums.CreateAsync(Xlsx(), "A");
+        var result = await session.Sums.CreateAsync(Xlsx(), "A", "");
         session.SendToken = false;
 
-        await FailsAsync(HttpStatusCode.BadRequest, () => session.Sums.CreateAsync(Xlsx(), "A"));
+        await FailsAsync(HttpStatusCode.BadRequest, () => session.Sums.CreateAsync(Xlsx(), "A", ""));
         await FailsAsync(HttpStatusCode.BadRequest, () => session.Sums.DeleteAsync(result.Id));
         var email = $"{Guid.NewGuid():N}@example.com";
         await FailsAsync(HttpStatusCode.BadRequest,

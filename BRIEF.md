@@ -320,8 +320,8 @@ Time counts from creating the empty GitHub repo. The new AWS account is created 
 | AWS account and sign-in set up | about 31m (included in the total) | 3m (before the clock started) |
 | App working locally, with tests | 0h 46m | 1h 10m (15:00 UTC) |
 | State bucket, ECR and pipeline roles in place | 1h 45m | 2h 35m (16:26 UTC) |
-| App live over HTTPS | 2h 30m (by hand) | (by pipeline) |
-| First pipeline deploy finished | 2h 48m | |
+| App live over HTTPS | 2h 30m (by hand) | 7h 13m (21:04 UTC, by pipeline) |
+| First pipeline deploy finished | 2h 48m | 7h 13m (second attempt) |
 | Change with a migration live | not applicable | |
 | **Claude working / waiting on owner** | about 35m / 2h 05m | slice 1: about 11m / 59m; slice 2: roughly 15m / 1h 10m |
 
@@ -337,3 +337,11 @@ Clock started 2026-12-14 13:50:45 UTC.
 - **Slice 2:** plan ready about 15:10, approved by 15:41, applied 16:24, checked 16:26. About 40 minutes went on signing in
   to the parent domain's account: the `default` profile's browser sign-in kept choosing the root user. Solved by giving the
   owner's Identity Center user access to the management account and using a `parent-dns` profile for it.
+- **Slice 3:** plan ready about 17:55, approved by 20:13, pull request ready 20:17, merged 20:29, first deploy failed 20:39,
+  fix approved by 20:47, merged 20:58, live 21:04.
+
+### Failed pipeline runs
+
+| Run | Cause | Fix |
+|---|---|---|
+| First deploy, 10m | The apply role lacked `ec2:GetSecurityGroupsForVpc`, which creating a load balancer checks. Experiment 1's role lacks it too, so copy the fix back to `poc` | Added it, and `ec2:ValidateSecurityGroupQuotasForInterface` from AWS's own load balancer policy, to the role in `infra/bootstrap`. Second run: 6m |

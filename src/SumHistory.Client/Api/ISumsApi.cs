@@ -7,7 +7,8 @@ public interface ISumsApi
 {
     [Multipart]
     [Post("/api/sums")]
-    Task<SumResponse> CreateAsync([AliasAs("file")] StreamPart file, [AliasAs("column")] string column);
+    Task<SumResponse> CreateAsync(
+        [AliasAs("file")] StreamPart file, [AliasAs("column")] string column, [AliasAs("note")] string note);
 
     [Get("/api/sums")]
     Task<List<SumResponse>> ListMineAsync();

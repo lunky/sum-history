@@ -10,6 +10,7 @@ public sealed class CreateSumForm
 {
     public IFormFile? File { get; init; }
     public string? Column { get; init; }
+    public string? Note { get; init; }
 }
 
 public sealed class CreateSumValidator : Validator<CreateSumForm>
@@ -23,6 +24,8 @@ public sealed class CreateSumValidator : Validator<CreateSumForm>
             .Must(f => Path.GetFileName(f!.FileName).Length <= UploadLimits.MaxFileNameLength)
             .WithMessage($"The file name is too long. The limit is {UploadLimits.MaxFileNameLength} characters.");
         RuleFor(r => r.Column).NotEmpty().WithMessage("Enter a column letter.");
+        RuleFor(r => r.Note).Must(n => n is null || n.Trim().Length <= UploadLimits.MaxNoteLength)
+            .WithMessage($"The note is too long. The limit is {UploadLimits.MaxNoteLength} characters.");
     }
 }
 
@@ -63,11 +66,13 @@ public sealed class CreateSum(ApplicationDbContext db, ILogger<CreateSum> logger
             Column = request.Column!.Trim().ToUpperInvariant(),
             Total = sum.Total,
             CellCount = sum.CellCount,
+            Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
         };
         db.SumResults.Add(result);
         await db.SaveChangesAsync(ct);
 
         await Send.OkAsync(
-            new SumResponse(result.Id, result.FileName, result.Column, result.Total, result.CellCount, result.CreatedAt), ct);
+            new SumResponse(
+                result.Id, result.FileName, result.Column, result.Total, result.CellCount, result.Note, result.CreatedAt), ct);
     }
 }
