@@ -120,6 +120,9 @@ To remove everything:
 - Users can't be deleted, only given a new password or role.
 - Pausing the site deletes its data, because the database has no deletion protection or final snapshot.
 - One task and a single-AZ database, so losing either means downtime.
+- The site-down alarm took about 10 minutes to fire when no task was left, not the 3 it is set for. The metric stops
+  reporting then, and missing data already counts as down, so the cause isn't known yet. A second alarm on the load
+  balancer's 5xx count, which keeps reporting while the site is down, would be the next thing to try.
 - The app runs in public subnets with a public IP, to avoid paying for NAT. Only the load balancer can reach it.
 - Traffic between the load balancer and the app is plain HTTP, inside the VPC.
 - Image tags can be overwritten, and the pipeline's roles are broader than they should be (see `infra/bootstrap`).
@@ -132,7 +135,6 @@ Requirements from [REQUIREMENTS.md](REQUIREMENTS.md) that aren't met yet.
 
 | ID | Why it isn't met | Risk accepted by | Revisit when |
 |---|---|---|---|
-| F3 | Backups are automatic, but a restore hasn't been tested | | Slice 5 |
 | F6 | Destroying the database needs no extra step: pausing the site relies on it | Owner, in BRIEF.md | Before real users |
 | H1 | Browser checks were scripted but aren't in the repo or pipeline | | The UI starts changing often |
 | H3 | No accessibility checks have been run | | Before real users |
