@@ -64,6 +64,10 @@ plan as a comment. Every merge deploys, including documentation changes.
 
 The first deploy creates everything, including the database, and takes much longer than later ones.
 
+Database migrations run as their own step, before the new version starts: `infra/app/migrations.tf` runs the new image
+once with `--mode migrate`. If that fails, the deploy stops and the old version keeps running. Outside Development,
+the app refuses to start if migrations are missing; `dotnet run` migrates when it starts.
+
 ## Going back to an earlier version
 
 If a release is wrong but running, undo it the same way it arrived:
@@ -107,7 +111,6 @@ To remove everything:
 
 ## Not done / would do next
 
-- Migrations run when the app starts. Safe only while a single task runs.
 - The database connection is encrypted, but the server's certificate isn't checked.
 - The keys that protect sign-in cookies are stored unencrypted in the database.
 - The app uses the database's master user, not a separate one with fewer rights.
@@ -129,7 +132,6 @@ Requirements from [REQUIREMENTS.md](REQUIREMENTS.md) that aren't met yet.
 
 | ID | Why it isn't met | Risk accepted by | Revisit when |
 |---|---|---|---|
-| F1 | Migrations run at app startup, because only one task runs | Owner, in BRIEF.md | Slice 5 |
 | F3 | Backups are automatic, but a restore hasn't been tested | | Slice 5 |
 | F6 | Destroying the database needs no extra step: pausing the site relies on it | Owner, in BRIEF.md | Before real users |
 | H1 | Browser checks were scripted but aren't in the repo or pipeline | | The UI starts changing often |

@@ -143,8 +143,8 @@ resource "aws_ecs_service" "app" {
   desired_count         = 1
   wait_for_steady_state = true # make terraform apply fail if the new version doesn't become healthy
 
-  # Migrations run before the app answers health checks.
-  health_check_grace_period_seconds = 120
+  # Gives a new task time to start before health checks count against it.
+  health_check_grace_period_seconds = 60
 
   deployment_circuit_breaker {
     enable   = true
@@ -164,6 +164,7 @@ resource "aws_ecs_service" "app" {
   }
 
   depends_on = [
+    terraform_data.migrations, # the new version only starts once its migrations have run
     aws_lb_listener.https,
     aws_iam_role_policy.read_credentials,
     aws_iam_role_policy_attachment.task_execution,
