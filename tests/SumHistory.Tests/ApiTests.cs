@@ -264,11 +264,21 @@ public class StartupTests(AppFixture fixture) : IClassFixture<AppFixture>
     }
 
     [Fact]
-    public void Refuses_to_start_without_an_admin_or_settings_to_create_one()
+    public void Migrating_needs_an_admin_or_settings_to_create_one()
     {
-        using var app = fixture.CreateApp("Production", withDatabase: true, withAdmin: false, databaseName: "empty");
+        // Development migrates when it starts, like the deploy's migration step. Blank out its local demo admin.
+        using var app = fixture.CreateApp("Development", withDatabase: true, withAdmin: false, databaseName: "empty")
+            .WithWebHostBuilder(b => b.UseSetting("Admin:Email", "").UseSetting("Admin:Password", ""));
         var ex = Assert.ThrowsAny<Exception>(() => app.CreateClient());
         Assert.Contains("Admin:Email", ex.ToString());
+    }
+
+    [Fact]
+    public void Outside_development_refuses_to_start_until_migrated()
+    {
+        using var app = fixture.CreateApp("Production", withDatabase: true, withAdmin: true, databaseName: "unmigrated");
+        var ex = Assert.ThrowsAny<Exception>(() => app.CreateClient());
+        Assert.Contains("--mode migrate", ex.ToString());
     }
 
     [Fact]

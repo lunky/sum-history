@@ -63,7 +63,15 @@ builder.Services.AddFastEndpoints();
 
 var app = builder.Build();
 
-await StartupTasks.RunAsync(app.Services);
+// "--mode migrate" migrates the database, makes sure there is an admin, and exits. The deploy runs it once, as its
+// own step, so that a failed migration stops the deploy while the old version keeps running.
+if (app.Configuration["mode"] == "migrate")
+{
+    await StartupTasks.MigrateAsync(app.Services);
+    return;
+}
+if (app.Environment.IsDevelopment()) await StartupTasks.MigrateAsync(app.Services);
+else await StartupTasks.CheckMigratedAsync(app.Services);
 
 if (!app.Environment.IsDevelopment())
 {
