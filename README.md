@@ -64,6 +64,22 @@ plan as a comment. Every merge deploys, including documentation changes.
 
 The first deploy creates everything, including the database, and takes much longer than later ones.
 
+## Going back to an earlier version
+
+If a release is wrong but running, undo it the same way it arrived:
+
+1. On GitHub, open the merged pull request and click **Revert**. That opens a new pull request.
+2. Wait for its checks, then merge it. The pipeline deploys the previous code as a new version.
+
+This takes about 10 minutes: around 2 for the checks and 5 to 6 for the deploy. Things to know:
+
+- **The database isn't reverted.** The previous version runs against the newer schema, which is why migrations may
+  only add things, such as nullable columns. If a migration has to be undone, write a new one.
+- A version that **can't start** needs no action to keep the site up: ECS rolls back by itself and the pipeline fails.
+  Revert it anyway, or the next merge deploys it again.
+- Faster in an emergency: re-run the deploy workflow of the last good commit from the Actions tab. That redeploys its
+  image and infrastructure, but `main` still holds the bad change, so revert it too.
+
 ## Cost, pausing and teardown
 
 Roughly $56 USD a month while running. Paused, about 50 to 60 cents, mostly the DNS zone.

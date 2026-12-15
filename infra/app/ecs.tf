@@ -112,8 +112,6 @@ resource "aws_ecs_task_definition" "app" {
       { name = "ASPNETCORE_FORWARDEDHEADERS_ENABLED", value = "true" },
       { name = "Database__Host", value = aws_db_instance.main.address },
       { name = "Database__Port", value = tostring(local.db_port) },
-      # Slice 5, test 4: deliberately invalid, so this version can't start. Revert after the test.
-      { name = "Database__SslMode", value = "Sometimes" },
       { name = "Database__Name", value = aws_db_instance.main.db_name },
       { name = "Database__Username", value = aws_db_instance.main.username },
       # Only the secret's ARN. The app reads the password itself, so rotation doesn't need a restart.
