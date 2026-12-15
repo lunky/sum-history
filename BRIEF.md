@@ -322,8 +322,8 @@ Time counts from creating the empty GitHub repo. The new AWS account is created 
 | State bucket, ECR and pipeline roles in place | 1h 45m | 2h 35m (16:26 UTC) |
 | App live over HTTPS | 2h 30m (by hand) | 7h 13m (21:04 UTC, by pipeline) |
 | First pipeline deploy finished | 2h 48m | 7h 13m (second attempt) |
-| Change with a migration live | not applicable | |
-| **Claude working / waiting on owner** | about 35m / 2h 05m | slice 1: about 11m / 59m; slice 2: roughly 15m / 1h 10m |
+| Change with a migration live | not applicable | 8h 01m (21:51 UTC) |
+| **Claude working / waiting on owner** | about 35m / 2h 05m | about 55m, plus 21m of deploys / about 6h 45m. Slice 1: about 11m / 59m; slice 2: roughly 15m / 1h 10m; slices 3 and 4 mostly waiting for plan approval |
 
 For a fair comparison, take about 31 minutes off experiment 1's times from the second milestone on, or add experiment 2's account setup time to its total.
 
@@ -339,9 +339,29 @@ Clock started 2026-12-14 13:50:45 UTC.
   owner's Identity Center user access to the management account and using a `parent-dns` profile for it.
 - **Slice 3:** plan ready about 17:55, approved by 20:13, pull request ready 20:17, merged 20:29, first deploy failed 20:39,
   fix approved by 20:47, merged 20:58, live 21:04.
+- **Slice 4:** pull request merged 21:46, `AddNote` applied 21:50, deploy done 21:51 (4m32s), with all 98 health checks
+  passing. The owner stayed signed in, and their earlier results were still there. Timed part ends: **8h 01m**.
+- **Slice 5:** 2026-12-15, 03:38 to 13:15 UTC, with a 5-hour pause while the session was down. Twice the machine's clock
+  drifted (34 minutes, then 2h 18m slow), which AWS rejects; restarting `systemd-timesyncd` fixed it each time.
+
+### Slice 5 results
+
+All six tests went as expected. The live site stayed up throughout, apart from test 3's deliberate outage and test 5's
+deliberate typo.
+
+| Test | Result | Requirement |
+|---|---|---|
+| Restore a backup | **Passed.** Restored to a new instance (03:38, about 20 minutes to create). A one-off task inside the VPC counted 2 users, 2 results, 1 admin and both migrations, matching the site. The copy and its backups were deleted | F3 |
+| Rotate the password | **Passed.** 167 sign-in probes during and after the rotation (03:39 to 03:50), none failed. After the app's connections had closed (0 open from 03:54), new ones at 03:58 used the new password | F5 |
+| Stop the app | **Passed, but slow.** Site down 11:25:31; alarm and email 11:35:57, about **10½ minutes** later; OK email 11:40:57 after restarting. The owner received both. The metric stopped at 11:24 and the alarm already counts missing data as down, so 3 minutes was expected; why CloudWatch waited longer is not yet explained. Next: alarm on the load balancer's 5xx count as well, which reports while the site is down | E2 |
+| A version that won't start | **Passed.** An invalid setting crashed it on startup. ECS tried three times, rolled back at 11:52:27 and the pipeline failed after 8 minutes. No errors from the load balancer, and a healthy task throughout | B5, B6 |
+| A version that starts but is wrong | **Passed.** A misspelt heading went live; reverting it on GitHub, as the README now describes, took **8m 23s** from clicking Revert to the fix being live (3m 15s to checks and merge, 5m 05s to deploy) | B7 |
+| Migrations in their own step | **Passed.** Pull request 8 runs the new image once with `--mode migrate` before the service changes (1 minute when there is nothing to apply). Then a migration adding a required column with no default failed on the live data (`23502`); PostgreSQL undid it, the service wasn't touched, and the pipeline failed | F1 |
 
 ### Failed pipeline runs
 
 | Run | Cause | Fix |
 |---|---|---|
+| Slice 5, test 4, 8m | Deliberate: a version that can't start. ECS rolled back | Reverted |
+| Slice 5, test 6b, 3m | Deliberate: a migration that fails on live data. The migration step stopped the deploy | Reverted |
 | First deploy, 10m | The apply role lacked `ec2:GetSecurityGroupsForVpc`, which creating a load balancer checks. Experiment 1's role lacks it too, so copy the fix back to `poc` | Added it, and `ec2:ValidateSecurityGroupQuotasForInterface` from AWS's own load balancer policy, to the role in `infra/bootstrap`. Second run: 6m |
