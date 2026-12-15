@@ -11,5 +11,8 @@ public sealed class SumResult
     public required double Total { get; init; }
     public required int CellCount { get; init; }
     public string? Note { get; init; }
+
+    // Slice 5, test 6b: required, with no default for existing rows. Revert after the test.
+    public string Source { get; init; } = "upload";
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
 }
