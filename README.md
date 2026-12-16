@@ -5,6 +5,10 @@ everyone's and manage users. A proof of concept; see [BRIEF.md](BRIEF.md) for th
 
 ASP.NET Core and Blazor WebAssembly on .NET 11, with PostgreSQL 18.
 
+Built from the [poc](https://github.com/lunky/poc) template, as its second experiment. poc holds the reusable
+template and the process for starting a new project; this repo adds what it lacks: a database (PostgreSQL on RDS),
+migrations as their own deploy step, and a tested rollback, restore and password rotation.
+
 ## Run it locally
 
 Needs the .NET 11 SDK and Docker.
